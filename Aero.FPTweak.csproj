@@ -1,0 +1,192 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Build with dotnet build -c Release -p:GameDir="C:\SPT". GameDir is the SPT folder containing EscapeFromTarkov.exe. To save it locally, copy Directory.Build.local.props.example to Directory.Build.local.props.
+    The build writes bin\Release\Aero.FPTweak.dll, and Aero.FPTweak.Fika.dll (the Fika sync) when GameDir has Fika installed. Add -p:DeployToGame=true to copy them into BepInEx\plugins\Aero.FPTweak.
+  -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <AssemblyName>Aero.FPTweak</AssemblyName>
+    <RootNamespace>Aero.FPTweak</RootNamespace>
+    <Version>0.1.0</Version>
+    <Product>Aero.FPTweak</Product>
+    <AssemblyTitle>Aero.FPTweak</AssemblyTitle>
+    <Description>Weapon and camera motion for SPT: sway, walk animation, headbob, viewmodel positions, active aim, sprint, wall handling, jump camera and aiming field of view.</Description>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <DebugType>none</DebugType>
+    <DebugSymbols>false</DebugSymbols>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <OutputPath>bin\$(Configuration)\</OutputPath>
+    <ManagedDir>$(GameDir)\EscapeFromTarkov_Data\Managed</ManagedDir>
+    <BepInExDir>$(GameDir)\BepInEx</BepInExDir>
+  </PropertyGroup>
+
+  <Target Name="RequireGameDir" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="'$(GameDir)' == ''"
+           Text="Set GameDir to your SPT install folder (the one containing EscapeFromTarkov.exe): pass -p:GameDir=... or set it in Directory.Build.local.props." />
+    <Error Condition="!Exists('$(ManagedDir)\Assembly-CSharp.dll')"
+           Text="GameDir '$(GameDir)' does not contain EscapeFromTarkov_Data\Managed\Assembly-CSharp.dll." />
+    <Error Condition="!Exists('$(BepInExDir)\core\BepInEx.dll')"
+           Text="GameDir '$(GameDir)' does not contain BepInEx\core\BepInEx.dll." />
+  </Target>
+
+  <ItemGroup>
+    <Compile Include="Motion\AdsHeadTilt.cs" />
+    <Compile Include="Motion\AimStartSwingPatch.cs" />
+    <Compile Include="Motion\AimWalkLoop.cs" />
+    <Compile Include="Motion\AnimStateReader.cs" />
+    <Compile Include="Motion\AnimTransitionFollower.cs" />
+    <Compile Include="Motion\AnimTransitionFollower.Unity.cs" />
+    <Compile Include="Motion\CameraSwayRefreshPatch.cs" />
+    <Compile Include="Motion\CollimatorParallaxCorrection.cs" />
+    <Compile Include="Motion\ConfigMigration.cs" />
+    <Compile Include="Motion\ConfigRegroup.cs" />
+    <Compile Include="Motion\ConfigRenames.cs" />
+    <Compile Include="Motion\CornerBend.cs" />
+    <Compile Include="Motion\CornerPose.cs" />
+    <Compile Include="Motion\CornerSensor.cs" />
+    <Compile Include="Motion\DeveloperHooks.cs" />
+    <Compile Include="Motion\DirectionalSway.cs" />
+    <Compile Include="Motion\FikaBridge.cs" />
+    <Compile Include="Motion\FixedStepInterpolation.cs" />
+    <Compile Include="Motion\FootfallTiming.cs" />
+    <Compile Include="Motion\FPTweakPlugin.cs" />
+    <Compile Include="Motion\FrameCache.cs" />
+    <Compile Include="Motion\HandLayerCameraPatch.cs" />
+    <Compile Include="Motion\HandLayerStages.cs" />
+    <Compile Include="Motion\HeadbobController.cs" />
+    <Compile Include="Motion\HeadRotationPatch.cs" />
+    <Compile Include="Motion\HeldWeaponState.cs" />
+    <Compile Include="Motion\IdleTremor.cs" />
+    <Compile Include="Motion\JumpFeel.cs" />
+    <Compile Include="Motion\LaserDrawCorrection.cs" />
+    <Compile Include="Motion\LeanRotationController.cs" />
+    <Compile Include="Motion\LocalFirearm.cs" />
+    <Compile Include="Motion\LookModels.cs" />
+    <Compile Include="Motion\LookMotion.cs" />
+    <Compile Include="Motion\LookSway.cs" />
+    <Compile Include="Motion\MotionReader.cs" />
+    <Compile Include="Motion\OverrideFile.cs" />
+    <Compile Include="Motion\OverrideGrid.cs" />
+    <Compile Include="Motion\Parallax.cs" />
+    <Compile Include="Motion\ParallaxShotKickCore.cs" />
+    <Compile Include="Motion\ParallaxSightScale.cs" />
+    <Compile Include="Motion\Patch_LookSwayShoulders.cs" />
+    <Compile Include="Motion\Patch_Shot_SprintExitCheck.cs" />
+    <Compile Include="Motion\Patch_SpringTickBlend.cs" />
+    <Compile Include="Motion\Patch_SprintBodyCoupling.cs" />
+    <Compile Include="Motion\Patch_TurnAwayStow.cs" />
+    <Compile Include="Motion\Patch_VanillaHeadbobScale.cs" />
+    <Compile Include="Motion\Patch_WeaponSizeOverride.cs" />
+    <Compile Include="Motion\Patch_WeaponVariablesChanged.cs" />
+    <Compile Include="Motion\PatchRegistration.cs" />
+    <Compile Include="Motion\PluginLog.cs" />
+    <Compile Include="Motion\RaidReferences.cs" />
+    <Compile Include="Motion\ReleaseSettings.cs" />
+    <Compile Include="Motion\SharedTransitionWeights.cs" />
+    <Compile Include="Motion\SharedWeightRamp.cs" />
+    <Compile Include="Motion\ShoulderPivotBob.cs" />
+    <Compile Include="Motion\SpringTickBlend.cs" />
+    <Compile Include="Motion\SprintExitFade.cs" />
+    <Compile Include="Motion\SprintOffset.cs" />
+    <Compile Include="Motion\SprintReturnSpring.cs" />
+    <Compile Include="Motion\StanceState.cs" />
+    <Compile Include="Motion\StepSoundPatch.cs" />
+    <Compile Include="Motion\StockRule.cs" />
+    <Compile Include="Motion\StowHandover.cs" />
+    <Compile Include="Motion\StrayConfigCleanup.cs" />
+    <Compile Include="Motion\SwayFactorsPatch.cs" />
+    <Compile Include="Motion\UpdateCost.cs" />
+    <Compile Include="Motion\VanillaBobOverrideLoader.cs" />
+    <Compile Include="Motion\VanillaBobTuner.cs" />
+    <Compile Include="Motion\WalkLoop.cs" />
+    <Compile Include="Motion\WallPullBack.cs" />
+    <Compile Include="Motion\WeaponDeadzone.cs" />
+    <Compile Include="Motion\WeaponFiredPatch.cs" />
+    <Compile Include="Motion\WeaponNoiseController.cs" />
+    <Compile Include="Motion\WeaponStatsUpdatePatch.cs" />
+    <Compile Include="Viewmodel\Aiming\AimFov.cs" />
+    <Compile Include="Viewmodel\Aiming\AimingSettings.cs" />
+    <Compile Include="Viewmodel\Aiming\FovRange.cs" />
+    <Compile Include="Viewmodel\Aiming\Zoom.cs" />
+    <Compile Include="Viewmodel\AimInputScopePatch.cs" />
+    <Compile Include="Viewmodel\AimPush.cs" />
+    <Compile Include="Viewmodel\ChangeLeftStancePatch.cs" />
+    <Compile Include="Viewmodel\ConfigurationManagerAttributes.cs" />
+    <Compile Include="Viewmodel\DampedSpring.cs" />
+    <Compile Include="Viewmodel\FirearmControllerIsAimingPatch.cs" />
+    <Compile Include="Viewmodel\Gestures\AimInputScope.cs" />
+    <Compile Include="Viewmodel\Gestures\BindingsRebuiltPatch.cs" />
+    <Compile Include="Viewmodel\Gestures\GestureDriver.cs" />
+    <Compile Include="Viewmodel\Gestures\GestureFrameClock.cs" />
+    <Compile Include="Viewmodel\Gestures\GestureSettings.cs" />
+    <Compile Include="Viewmodel\Gestures\GestureSignals.cs" />
+    <Compile Include="Viewmodel\Gestures\RmbGestureMachine.cs" />
+    <Compile Include="Viewmodel\Gestures\RmbGestures.cs" />
+    <Compile Include="Viewmodel\IsAimingSetterPatch.cs" />
+    <Compile Include="Viewmodel\LeftStanceSetterPatch.cs" />
+    <Compile Include="Viewmodel\Plugin.cs" />
+    <Compile Include="Viewmodel\PoseProgress.cs" />
+    <Compile Include="Viewmodel\SpringGetPatch.cs" />
+    <Compile Include="Viewmodel\StanceManager.cs" />
+    <Compile Include="Viewmodel\WallStow.cs" />
+    <Compile Include="Viewmodel\WallStowCurves.cs" />
+    <Compile Include="Viewmodel\WeaponOverlapLengthPatch.cs" />
+    <Compile Include="Viewmodel\WeaponPoseLayer.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="BepInEx"><HintPath>$(BepInExDir)\core\BepInEx.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="0Harmony"><HintPath>$(BepInExDir)\core\0Harmony.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="spt-reflection"><HintPath>$(BepInExDir)\plugins\spt\spt-reflection.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="spt-common"><HintPath>$(BepInExDir)\plugins\spt\spt-common.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Assembly-CSharp"><HintPath>$(ManagedDir)\Assembly-CSharp.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Comfort"><HintPath>$(ManagedDir)\Comfort.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="AnimationSystem.Types"><HintPath>$(ManagedDir)\AnimationSystem.Types.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="ItemComponent.Types"><HintPath>$(ManagedDir)\ItemComponent.Types.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Newtonsoft.Json"><HintPath>$(ManagedDir)\Newtonsoft.Json.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine"><HintPath>$(ManagedDir)\UnityEngine.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.CoreModule"><HintPath>$(ManagedDir)\UnityEngine.CoreModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.AnimationModule"><HintPath>$(ManagedDir)\UnityEngine.AnimationModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.IMGUIModule"><HintPath>$(ManagedDir)\UnityEngine.IMGUIModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.InputLegacyModule"><HintPath>$(ManagedDir)\UnityEngine.InputLegacyModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.TextRenderingModule"><HintPath>$(ManagedDir)\UnityEngine.TextRenderingModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.AssetBundleModule"><HintPath>$(ManagedDir)\UnityEngine.AssetBundleModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.ImageConversionModule"><HintPath>$(ManagedDir)\UnityEngine.ImageConversionModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.PhysicsModule"><HintPath>$(ManagedDir)\UnityEngine.PhysicsModule.dll</HintPath><Private>false</Private></Reference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Aero.FPTweak.Fika" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="Data\curves.json" Link="Aero.FPTweak.Curves.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Data\walk-loop.json" Link="Aero.FPTweak.WalkLoop.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Data\aim-walk-loop.json" Link="Aero.FPTweak.AimWalkLoop.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Data\Aero.FPTweak.Overrides.txt" Link="Aero.FPTweak.Overrides.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <Target Name="BuildFikaSync" AfterTargets="Build" Condition="Exists('$(BepInExDir)\plugins\Fika\Fika.Core.dll')">
+    <MSBuild Projects="Fika\Aero.FPTweak.Fika.csproj" Targets="Restore" Properties="GameDir=$(GameDir);Configuration=$(Configuration);FikaSyncRestore=true" />
+    <MSBuild Projects="Fika\Aero.FPTweak.Fika.csproj" Targets="Build" Properties="GameDir=$(GameDir);Configuration=$(Configuration)" />
+  </Target>
+
+  <Target Name="SkipFikaSync" AfterTargets="Build" Condition="!Exists('$(BepInExDir)\plugins\Fika\Fika.Core.dll')">
+    <Message Importance="high" Text="Fika is not installed in GameDir; Aero.FPTweak.Fika.dll (the Fika sync) was not built." />
+  </Target>
+
+  <Target Name="DeployToGame" AfterTargets="Build" DependsOnTargets="BuildFikaSync" Condition="'$(DeployToGame)' == 'true'">
+    <Copy SourceFiles="$(OutputPath)Aero.FPTweak.dll" DestinationFolder="$(BepInExDir)\plugins\Aero.FPTweak\" SkipUnchangedFiles="false" />
+    <Copy SourceFiles="$(OutputPath)Aero.FPTweak.Fika.dll" DestinationFolder="$(BepInExDir)\plugins\Aero.FPTweak\" SkipUnchangedFiles="false" Condition="Exists('$(OutputPath)Aero.FPTweak.Fika.dll')" />
+    <Copy SourceFiles="$(OutputPath)Aero.FPTweak.Curves.json" DestinationFolder="$(BepInExDir)\plugins\Aero.FPTweak\" SkipUnchangedFiles="false" />
+    <Copy SourceFiles="$(OutputPath)Aero.FPTweak.WalkLoop.json" DestinationFolder="$(BepInExDir)\plugins\Aero.FPTweak\" SkipUnchangedFiles="false" />
+    <Copy SourceFiles="$(OutputPath)Aero.FPTweak.AimWalkLoop.json" DestinationFolder="$(BepInExDir)\plugins\Aero.FPTweak\" SkipUnchangedFiles="false" />
+    <Copy SourceFiles="$(OutputPath)Aero.FPTweak.Overrides.txt" DestinationFolder="$(BepInExDir)\plugins\Aero.FPTweak\" SkipUnchangedFiles="false" />
+  </Target>
+</Project>
