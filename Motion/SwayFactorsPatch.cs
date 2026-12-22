@@ -7,7 +7,7 @@ using UnityEngine;
 namespace Aero.FPTweak.Motion
 {
     // While look sway is on, the game's own sway factors are zeroed after every computation for the local player, so
-    // the two never add up. A stationary player keeps the game's values.
+    // the two never add up. A player on a mounted stationary weapon keeps the game's values.
     internal class SwayFactorsPatch
         : ModulePatch
     {

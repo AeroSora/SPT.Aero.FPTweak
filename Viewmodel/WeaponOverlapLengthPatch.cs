@@ -7,7 +7,7 @@ namespace ViewmodelMod.Patches
 {
     // While the registered pose layer reports a wall length scale below 1 (the carry is compressed), the gun is
     // effectively shorter, so the game's overlap cast should probe a shorter length. WeaponLn is scaled inside the
-    // WeaponOverlapping call only: the prefix scales and the postfix restores it, so nothing else ever sees the
+    // WeaponOverlapping call only: the prefix scales and the finalizer restores it, so nothing else ever sees the
     // modified value. Fika's FikaClientFirearmController override calls base.WeaponOverlapping(), which is the method
     // patched here. Local player only.
     public class WeaponOverlapLengthPatch : ModulePatch
@@ -43,8 +43,10 @@ namespace ViewmodelMod.Patches
             _scaled = true;
         }
 
-        [PatchPostfix]
-        private static void PatchPostfix(Player.FirearmController __instance)
+        // A finalizer, because a postfix does not run after an exception: the weapon would stay shortened, and the next
+        // frame would take the shortened length for the original. The exception itself is passed on.
+        [PatchFinalizer]
+        private static void PatchFinalizer(Player.FirearmController __instance)
         {
             SpringGetPatch.OverlapMeasurementMode = false;
             if (!_scaled) return;

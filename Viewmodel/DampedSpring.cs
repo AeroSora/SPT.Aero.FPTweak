@@ -4,8 +4,7 @@ namespace ViewmodelMod
 {
     // The exact step of a damped spring over a time dt, so the motion takes the same real time at any frame time. The
     // state is the displacement x from the target and the velocity v of x'' = -stiffness x - dampCoeff v; the new
-    // state is a linear function of the old one, given by the four factors below. It does not use Unity, so it is
-    // tested on its own (Tests/DampedSpring.Tests).
+    // state is a linear function of the old one, given by the four factors below. It does not use Unity.
     internal readonly struct DampedSpring
     {
         public readonly float PositionFromPosition;

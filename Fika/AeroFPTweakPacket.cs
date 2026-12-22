@@ -5,8 +5,8 @@ using Fika.Core.Networking.LiteNetLib.Utils;
 namespace Aero.FPTweak.Fika
 {
     // One player's broadcast state: id is the profile id, isTacSprint is the tactical sprint flag (drives
-    // WEAPON_SIZE_MODIFIER on the remote BodyAnimator) and isActiveAim is the active aim flag (reserved for visual
-    // sync). The sender sends on change only, never per frame. The server keeps each peer's last packet
+    // WEAPON_SIZE_MODIFIER on the remote BodyAnimator) and isActiveAim is the active aim flag (not used on remote
+    // players: the offset stream already contains the active aim pose). The sender sends on change only, never per frame. The server keeps each peer's last packet
     // (FikaNetworkHandler.LastPacketByPeer) for late joiners. Packets go only to peers that have sent one themselves
     // (FikaPeerGate).
     public struct AeroFPTweakPacket : INetSerializable
@@ -18,7 +18,7 @@ namespace Aero.FPTweak.Fika
         // so there is no version field.
         public byte   stance;
         // The sender's live stance and braced layer output (euler degrees, meters), carrying the full curve and
-        // keyframe detail. Receivers apply it to the observed weapon root. Sent on change, capped at about 15 Hz
+        // keyframe detail. Receivers ease it per observed player and add it in Spring.Get. Sent on change, capped at about 15 Hz
         // while animating.
         public UnityEngine.Vector3 stanceRot;
         public UnityEngine.Vector3 stancePos;
@@ -66,10 +66,10 @@ namespace Aero.FPTweak.Fika
 
         public static void OnReceived(AeroFPTweakPacket packet, NetPeer peer)
         {
-            // Server relay: Fika does not relay between clients, because a client has only one NetPeer and it is
-            // always the server. Packets from two clients only meet at the server, so the server re-broadcasts each
-            // received packet to the other peers that have the mod (FikaPeerGate), skipping the origin peer. Without
-            // it, a headless server (no player body of its own) would store and drop client packets.
+            // Server relay: clients send to the server only, without Fika's own forwarding, which would also reach
+            // players who do not have the mod. The server passes each received packet on to the other peers that have
+            // it (FikaPeerGate), skipping the origin peer. A headless server has no player body of its own, so relaying
+            // is all it does with client packets.
             if (FikaBackendUtils.IsServer)
             {
                 // Log only when a flag changes: offset packets stream at about 15 Hz while a stance animates and

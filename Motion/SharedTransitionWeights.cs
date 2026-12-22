@@ -55,17 +55,17 @@ namespace Aero.FPTweak.Motion
             return Mathf.Lerp(notAds, ads, Aim * Mathf.Clamp01(adsGate));
         }
 
-        // Layers that publish their current state attenuation for the capture columns.
+        // Layers that publish their current state attenuation for diagnostics.
         internal enum Layer { Noise, Deadzone, Walk, DirectionalSway, Headbob, SwayAdsRecentre, SwayShoulder, Parallax, LookSway }
         static readonly float[] _layerValue = { 1f, 1f, 0f, 1f, 1f, 0f, 0f, 1f, 1f };
 
-        // Records a layer's attenuation (or blend) for this frame's capture row.
+        // Records a layer's attenuation (or blend) for diagnostics.
         public static void Publish(Layer layer, float value) => _layerValue[(int)layer] = value;
 
-        // The player of the last update, for the add-on's capture columns.
+        // The player of the last update, for diagnostics.
         internal static Player TrackedPlayer => _player;
 
-        // The attenuation last published for a layer, for the add-on's capture columns.
+        // The attenuation last published for a layer, for diagnostics.
         internal static float LayerValue(Layer layer) => _layerValue[(int)layer];
 
         // Attenuation published by the weapon-noise layer.

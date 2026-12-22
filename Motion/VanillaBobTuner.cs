@@ -4,9 +4,9 @@ using UnityEngine;
 
 namespace Aero.FPTweak.Motion
 {
-    // In-game live tuner for per-weapon vanilla bob intensity: a hotkey-toggled IMGUI panel (the "Vanilla Bob Tuner
-    // Hotkey" config entry, unset by default). While open, the slider's value supersedes both the master and the file
-    // override for the equipped weapon, so the bob can be judged in real time; "Save" commits the value for this
+    // In-game live tuner for per-weapon vanilla bob intensity: a hotkey-toggled IMGUI panel (the
+    // setting "Per-weapon camera motion tuner key", F2 by default). While open, the slider's value supersedes both
+    // the master and the file override for the equipped weapon, so the bob can be judged in real time; "Save" commits the value for this
     // weapon id into Aero.FPTweak.Overrides.txt. The panel closes with the same key or with Escape.
     internal static class VanillaBobTuner
     {
@@ -121,7 +121,7 @@ namespace Aero.FPTweak.Motion
 
             GUILayout.BeginArea(new Rect(_winRect.x + 12f, _winRect.y + 10f, _winRect.width - 24f, _winRect.height - 20f));
 
-            GUILayout.Label("--- Aero.FPTweak — Vanilla Bob Tuner ---", _labelStyle);
+            GUILayout.Label("--- Aero.FPTweak: per-weapon camera motion tuner ---", _labelStyle);
 
             if (!FPTweakPlugin.IsWeaponCameraBob.Value) GUILayout.Label("Weapon animation camera bob is off in the settings: the intensity has no effect.", _hintStyle);
 
@@ -144,7 +144,7 @@ namespace Aero.FPTweak.Motion
 
             GUILayout.BeginHorizontal();
             GUILayout.Label($"Intensity: {_liveValue,5:F2}x", _labelStyle, GUILayout.Width(160f));
-            float dragged = GUILayout.HorizontalSlider(_liveValue, 0f, 10f, GUILayout.Width(280f));
+            float dragged = GUILayout.HorizontalSlider(_liveValue, 0f, OverrideGrid.BobMax, GUILayout.Width(280f));
             if (dragged != _liveValue) _liveValue = OverrideGrid.Bob(dragged);
             GUILayout.EndHorizontal();
 
@@ -170,15 +170,15 @@ namespace Aero.FPTweak.Motion
 
             // Idle supplement section.
             GUILayout.Space(10f);
-            GUILayout.Label("--- Idle Supplement (adds on top of Stance 1, this weapon) ---", _labelStyle);
-            GUILayout.Label("Extra viewmodel offset applied ONLY while Stance 1 is active and not aiming.", _hintStyle);
+            GUILayout.Label("--- Weapon position offset (this weapon) ---", _labelStyle);
+            GUILayout.Label("Extra offset while idle: not aiming, sprinting, crouching or in active aim. Needs Custom weapon position on.", _hintStyle);
 
-            _liveSupp.Pitch    = SuppSlider("Pitch (deg)",     _liveSupp.Pitch,    -45f, 45f, SnapAngle);
-            _liveSupp.Yaw      = SuppSlider("Yaw (deg)",       _liveSupp.Yaw,      -45f, 45f, SnapAngle);
-            _liveSupp.Roll     = SuppSlider("Roll (deg)",      _liveSupp.Roll,     -45f, 45f, SnapAngle);
-            _liveSupp.Sideways = SuppSlider("Sideways (m)",    _liveSupp.Sideways, -0.2f, 0.2f, SnapPosition);
-            _liveSupp.UpDown   = SuppSlider("Up/Down (m)",     _liveSupp.UpDown,   -0.2f, 0.2f, SnapPosition);
-            _liveSupp.FwdBack  = SuppSlider("Fwd/Back (m)",    _liveSupp.FwdBack,  -0.2f, 0.2f, SnapPosition);
+            _liveSupp.Pitch    = SuppSlider("Pitch (deg)",     _liveSupp.Pitch,    -OverrideGrid.AngleMax, OverrideGrid.AngleMax, SnapAngle);
+            _liveSupp.Yaw      = SuppSlider("Yaw (deg)",       _liveSupp.Yaw,      -OverrideGrid.AngleMax, OverrideGrid.AngleMax, SnapAngle);
+            _liveSupp.Roll     = SuppSlider("Roll (deg)",      _liveSupp.Roll,     -OverrideGrid.AngleMax, OverrideGrid.AngleMax, SnapAngle);
+            _liveSupp.Sideways = SuppSlider("Sideways (m)",    _liveSupp.Sideways, -OverrideGrid.PositionMax, OverrideGrid.PositionMax, SnapPosition);
+            _liveSupp.UpDown   = SuppSlider("Up/Down (m)",     _liveSupp.UpDown,   -OverrideGrid.PositionMax, OverrideGrid.PositionMax, SnapPosition);
+            _liveSupp.FwdBack  = SuppSlider("Fwd/Back (m)",    _liveSupp.FwdBack,  -OverrideGrid.PositionMax, OverrideGrid.PositionMax, SnapPosition);
 
             GUILayout.Space(4f);
             GUI.enabled = _sessionWeaponId.Length > 0;

@@ -25,7 +25,7 @@ namespace Aero.FPTweak.Motion
         static string _currentWeaponId = "";
         static object _lastItemRef;
 
-        // Exposed for the add-on's weapon distance report and the bob consumer.
+        // Read by the bob consumer and by diagnostics.
         internal static Transform CurrentBone => _lastBone;
         internal static Quaternion RestRot => _restRot;
         internal static bool HasRest => _hasRest;

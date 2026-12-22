@@ -14,8 +14,8 @@ namespace Aero.FPTweak.Fika
     // and the stance offset stream to peers, and applies received state to the remote players. Subscribe hooks the
     // Fika lifecycle events (network manager created, peer connected, network manager destroyed). A tactical sprint
     // flip sets WEAPON_SIZE_MODIFIER to 2 on the remote BodyAnimatorCommon, the same animator parameter the local
-    // StanceManager tactical sprint path uses. The active aim flag is carried but not applied to remote players yet,
-    // because SpringGetPatch only acts on the local player.
+    // StanceManager tactical sprint path uses. The active aim flag itself is not used on remote players, because the
+    // offset stream already contains the active aim pose.
     public static class FikaNetworkHandler
     {
         internal static AeroFPTweakPacket    OwnPacket;
@@ -30,14 +30,17 @@ namespace Aero.FPTweak.Fika
         internal static readonly Dictionary<int, AeroFPTweakPacket> LastPacketByPeer =
             new Dictionary<int, AeroFPTweakPacket>();
 
-        // Host: sends a packet to every connected peer that has the mod, except skipPeerId.
-        internal static void SendToSupportingPeers(ref AeroFPTweakPacket packet, int skipPeerId)
+        // Host: sends a packet to every connected peer that has the mod, except skipPeerId. Returns how many got it.
+        internal static int SendToSupportingPeers(ref AeroFPTweakPacket packet, int skipPeerId)
         {
+            int count = 0;
             foreach (var peer in Gate.Targets(skipPeerId))
             {
                 NetworkManager.SendDataToPeer(ref packet, DeliveryMethod.ReliableUnordered, peer);
+                count++;
             }
             foreach (int id in Gate.PrunedIds) LastPacketByPeer.Remove(id);
+            return count;
         }
 
         // Host: a packet arrived from this peer; the first one is its hello.
@@ -69,7 +72,7 @@ namespace Aero.FPTweak.Fika
                 if (EnsureOwnId())
                 {
                     AeroFPTweakPacket packet = OwnPacket;
-                    NetworkManager.SendData(ref packet, DeliveryMethod.ReliableUnordered, true);
+                    NetworkManager.SendData(ref packet, DeliveryMethod.ReliableUnordered, false);
                 }
             }
         }
@@ -83,8 +86,8 @@ namespace Aero.FPTweak.Fika
             new Dictionary<string, bool>();
 
         // Offset stream: the sender broadcasts the live output of its first-person stance and braced layers
-        // (rate-capped, on change). The receiver applies it to the observed weapon root through the ProcessEffectors
-        // postfix. Patrol uses the game's own SetPatrol animator bool, because the full-body animation beats a
+        // (rate-capped, on change). The receiver eases it per observed player in the ProcessEffectors postfix and
+        // binds it to that player's hands springs. Patrol uses the game's own SetPatrol animator bool, because the full-body animation beats a
         // weapon-only rotation, and the stream is zeroed on the receiver while patrol is set so the two channels do
         // not double up.
         private class RemoteTarget
@@ -118,8 +121,8 @@ namespace Aero.FPTweak.Fika
         private static readonly HarmonyLib.AccessTools.FieldRef<EFT.Player.FirearmController, EFT.Player> _fcPlayerRef =
             HarmonyLib.AccessTools.FieldRefAccess<EFT.Player.FirearmController, EFT.Player>("_player");
 
-        // Postfix body for ObservedStanceOffsetPatch. Adds the eased streamed stance offset onto a remote player's
-        // freshly computed WeaponRootAnim.local* so the PlayerBones copy that follows carries it to the hands. Patrol
+        // Postfix body for ObservedStanceOffsetPatch. Eases the streamed stance offset for a remote player once per
+        // call and binds it to that player's hands springs; ObservedSpringGetPatch adds it in Spring.Get. Patrol
         // uses the native SetPatrol and gets no offset. The local player (IsYourPlayer) uses the first-person path
         // and is skipped.
         public static void ApplyObservedStanceOffset(ProceduralWeaponAnimation pwa, float deltaTime)
@@ -197,7 +200,7 @@ namespace Aero.FPTweak.Fika
             }
             else
             {
-                e.NetworkManager.SendData(ref packet, DeliveryMethod.ReliableUnordered, true);
+                e.NetworkManager.SendData(ref packet, DeliveryMethod.ReliableUnordered, false);
             }
         }
 
@@ -264,19 +267,23 @@ namespace Aero.FPTweak.Fika
 
         private static bool InHideout => NetworkManager == null && HideoutStanceRelay.CanSend;
 
-        private static void SendOwn()
+        // Returns what happened to the packet, for the log, or null when it was held back.
+        private static string SendOwn()
         {
-            if (NetworkManager == null) { _hideoutDirty = true; return; }
+            if (NetworkManager == null) { _hideoutDirty = true; return "TX queued for the hideout"; }
             AeroFPTweakPacket packet = OwnPacket;
-            if (FikaBackendUtils.IsServer) { SendToSupportingPeers(ref packet, -1); return; }
+            if (FikaBackendUtils.IsServer) return $"TX to {SendToSupportingPeers(ref packet, -1)} peer(s)";
             if (!Gate.ClientMaySend && !_heldLogged)
             {
                 _heldLogged = true;
                 if (Aero.FPTweak.Motion.DeveloperHooks.RoutineLog) Aero.FPTweak.Motion.PluginLog.Logger?.LogInfo(
                     "[Aero.FPTweak.Fika] stream held until the host answers");
             }
-            if (!Gate.ClientMaySend) return;
-            NetworkManager.SendData(ref packet, DeliveryMethod.ReliableUnordered, true);
+            if (!Gate.ClientMaySend) return null;
+            // To the host only. With broadcast on, Fika forwards the packet to every other client, also to those without
+            // the mod; the host relays it to the peers that have it (SendToSupportingPeers).
+            NetworkManager.SendData(ref packet, DeliveryMethod.ReliableUnordered, false);
+            return "TX to the host";
         }
 
         // Called once per frame from FPTweakPlugin after the Broadcast calls.
@@ -330,9 +337,9 @@ namespace Aero.FPTweak.Fika
             if (OwnPacket.isTacSprint == isTacSprint) return;
             if (!EnsureOwnId()) return; // no id yet: receivers would drop it anyway
             OwnPacket.isTacSprint = isTacSprint;
-            SendOwn();
+            string sent = SendOwn();
             // Rare (state flips only); logged while routine logging is on so sync issues show in the log.
-            if (Aero.FPTweak.Motion.DeveloperHooks.RoutineLog) Aero.FPTweak.Motion.PluginLog.Logger?.LogInfo($"[Aero.FPTweak.Fika] TX tac={isTacSprint} id={OwnPacket.id}");
+            if (sent != null && Aero.FPTweak.Motion.DeveloperHooks.RoutineLog) Aero.FPTweak.Motion.PluginLog.Logger?.LogInfo($"[Aero.FPTweak.Fika] {sent}: tac={isTacSprint} id={OwnPacket.id}");
         }
 
         public static void BroadcastActiveAim(bool isActiveAim)
@@ -341,8 +348,8 @@ namespace Aero.FPTweak.Fika
             if (OwnPacket.isActiveAim == isActiveAim) return;
             if (!EnsureOwnId()) return; // no id yet: receivers would drop it anyway
             OwnPacket.isActiveAim = isActiveAim;
-            SendOwn();
-            if (Aero.FPTweak.Motion.DeveloperHooks.RoutineLog) Aero.FPTweak.Motion.PluginLog.Logger?.LogInfo($"[Aero.FPTweak.Fika] TX aim={isActiveAim} id={OwnPacket.id}");
+            string sent = SendOwn();
+            if (sent != null && Aero.FPTweak.Motion.DeveloperHooks.RoutineLog) Aero.FPTweak.Motion.PluginLog.Logger?.LogInfo($"[Aero.FPTweak.Fika] {sent}: aim={isActiveAim} id={OwnPacket.id}");
         }
 
         // Offset stream throttling.
@@ -370,10 +377,10 @@ namespace Aero.FPTweak.Fika
             OwnPacket.stance = stance;
             OwnPacket.stanceRot = rot;
             OwnPacket.stancePos = pos;
-            SendOwn();
+            string sent = SendOwn();
             _nextOffsetSend = UnityEngine.Time.time + OFFSET_SEND_INTERVAL;
-            if (byteChanged && Aero.FPTweak.Motion.DeveloperHooks.RoutineLog)
-                Aero.FPTweak.Motion.PluginLog.Logger?.LogInfo($"[Aero.FPTweak.Fika] TX stance={stance} id={OwnPacket.id}");
+            if (sent != null && byteChanged && Aero.FPTweak.Motion.DeveloperHooks.RoutineLog)
+                Aero.FPTweak.Motion.PluginLog.Logger?.LogInfo($"[Aero.FPTweak.Fika] {sent}: stance={stance} id={OwnPacket.id}");
         }
 
         // Records a received packet's state; the per-frame re-apply does the animator writes (see the
@@ -410,8 +417,8 @@ namespace Aero.FPTweak.Fika
             else if (_remoteTacStates.ContainsKey(packet.id))
                 _remoteTacStates[packet.id] = false; // restore once, then the entry is dropped
 
-            // packet.isActiveAim is carried but not applied: remote visual sync of the active aim pose needs a
-            // writable braced slot on the observed player's PWA.
+            // packet.isActiveAim is not used on remote players: the offset stream already contains the active
+            // aim pose.
         }
 
         // Called every frame from FPTweakPlugin (Fika-gated). Re-asserts the tactical sprint WEAPON_SIZE_MODIFIER on
@@ -447,9 +454,8 @@ namespace Aero.FPTweak.Fika
         }
 
         // Per-frame (LateUpdate) remote stance side channels: the native patrol animation (SetPatrol bool), the
-        // remote aim diagnostic log and target cleanup. The weapon-root offset itself is not here; it lives in the
-        // ProcessEffectors postfix (ApplyObservedStanceOffset), the only point that reaches both the weapon and the
-        // hands. Everything here is an animator parameter or bookkeeping, so LateUpdate timing is fine.
+        // remote aim diagnostic log and target cleanup. The streamed offset itself is not here; it is eased in the
+        // ProcessEffectors postfix (ApplyObservedStanceOffset) and added in Spring.Get. Everything here is an animator parameter or bookkeeping, so LateUpdate timing is fine.
         public static void LateApplyRemoteVisuals()
         {
             if (_remoteTargets.Count == 0) return;

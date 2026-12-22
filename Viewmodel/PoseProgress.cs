@@ -3,7 +3,7 @@ using System;
 namespace ViewmodelMod
 {
     // A fade from 0 to 1 and back that moves like the pose springs in SpringGetPatch: the same spring step for one
-    // number. It does not use Unity, so it is tested on its own (Tests/PoseStrengths.Tests).
+    // number. It does not use Unity.
     internal struct PoseProgress
     {
         public float Value;

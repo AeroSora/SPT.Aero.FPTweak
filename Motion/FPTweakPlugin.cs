@@ -39,8 +39,7 @@ namespace Aero.FPTweak.Motion
 
         // Config sections. Numbered prefixes control the ConfigurationManager sort order; names are plain English,
         // grouped by what the player is doing (sway, walk, sprint, crouch, collision) rather than by internal
-        // controller. Renaming a section orphans the old cfg keys; ConfigRenames and StrayConfigCleanup carry stored
-        // values over.
+        // controller. Renaming a section orphans the old cfg keys and their stored values.
         const string CFG_MOTION   = "01 General";
         const string CFG_CORNER   = "17 Corner Adjust & Smart Lean";
         const string CFG_DIRSWAY  = "03 Directional Sway";
@@ -304,27 +303,17 @@ namespace Aero.FPTweak.Motion
             if (Instance == null) Instance = this;
             PluginLog.Logger = Logger;
 
-            // No config writes until every setting is bound: Finish backs up the untouched file, carries renamed
-            // values over, drops stray keys and saves once (also if start-up throws in between).
-            StrayConfigCleanup.Begin(Config, Logger);
-            try
-            {
-                LoadConfigValues();
-                RegisterPatches();
+            LoadConfigValues();
+            RegisterPatches();
 
-                // Merged Viewmodel subsystem — init after the Motion subsystem so any cross-subsystem
-                // references (StanceState reading ViewmodelMod state) resolve cleanly.
-                ViewmodelMod.Plugin.Init(this);
-                // Patched last: the LerpCamera replacement may inline the spring getters it calls.
-                PatchRegistration.Register("CameraRefresh", PatchRegistration.NoRequirements, new CameraSwayRefreshPatch());
-                PatchRegistration.Settle();
-                try { CollimatorParallaxCorrection.Enable(); }
-                catch (System.Exception e) { Logger.LogError("[CollimatorParallax] not set up: " + e); }
-            }
-            finally
-            {
-                StrayConfigCleanup.Finish(Config, Logger);
-            }
+            // Merged Viewmodel subsystem — init after the Motion subsystem so any cross-subsystem
+            // references (StanceState reading ViewmodelMod state) resolve cleanly.
+            ViewmodelMod.Plugin.Init(this);
+            // Patched last: the LerpCamera replacement may inline the spring getters it calls.
+            PatchRegistration.Register("CameraRefresh", PatchRegistration.NoRequirements, new CameraSwayRefreshPatch());
+            PatchRegistration.Settle();
+            try { CollimatorParallaxCorrection.Enable(); }
+            catch (System.Exception e) { Logger.LogError("[CollimatorParallax] not set up: " + e); }
             // The field of view range, the zoom and the aiming field of view patch the game after the settings are final.
             if (AimingSettings.On)
             {

@@ -4,7 +4,7 @@ namespace Aero.FPTweak.Motion
 {
     // Walk-loop weapon bob. Plays the authored walk loop (WalkLoop, lightly smoothed) as a camera-relative offset of
     // WeaponRootAnim, one authored step per measured footfall interval. Applied in HandLayerCameraPatch after the
-    // other contributions; it is the only walk bob. The class name is looked up by name from the diagnostic harness.
+    // other contributions; it is the only walk bob.
     internal static class ShoulderPivotBob
     {
         // Footfall timing.
@@ -33,7 +33,7 @@ namespace Aero.FPTweak.Motion
         static Quaternion _animRotPrev = Quaternion.identity;
         static Vector2 _adsFrontPrev, _adsRearPrev;
 
-        // Diagnostic anchor for the harness (read by reflection): the weapon root itself, since this model rotates
+        // Diagnostic anchor, read by reflection: the weapon root itself, since this model rotates
         // about it. Valid only while Apply ran this frame or the previous one; otherwise null, so a capture reports
         // no anchor instead of a stale one.
         static Transform _anchorTransform;

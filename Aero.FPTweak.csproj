@@ -44,9 +44,6 @@
     <Compile Include="Motion\AnimTransitionFollower.Unity.cs" />
     <Compile Include="Motion\CameraSwayRefreshPatch.cs" />
     <Compile Include="Motion\CollimatorParallaxCorrection.cs" />
-    <Compile Include="Motion\ConfigMigration.cs" />
-    <Compile Include="Motion\ConfigRegroup.cs" />
-    <Compile Include="Motion\ConfigRenames.cs" />
     <Compile Include="Motion\CornerBend.cs" />
     <Compile Include="Motion\CornerPose.cs" />
     <Compile Include="Motion\CornerSensor.cs" />
@@ -99,7 +96,6 @@
     <Compile Include="Motion\StepSoundPatch.cs" />
     <Compile Include="Motion\StockRule.cs" />
     <Compile Include="Motion\StowHandover.cs" />
-    <Compile Include="Motion\StrayConfigCleanup.cs" />
     <Compile Include="Motion\SwayFactorsPatch.cs" />
     <Compile Include="Motion\UpdateCost.cs" />
     <Compile Include="Motion\VanillaBobOverrideLoader.cs" />

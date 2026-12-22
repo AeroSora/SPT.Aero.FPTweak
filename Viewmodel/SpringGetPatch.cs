@@ -8,10 +8,10 @@ using EFT;
 
 namespace ViewmodelMod.Patches
 {
-    // Postfix on Spring.Get that adds four offset layers to the hands springs. The layers are added together and each
-    // is advanced on its own: stance and ADS are eased with SmoothDamp (the time comes from SmoothTimeForSpeed), and
-    // tac sprint, crouch and active aim are stepped as damped springs, with crouch using its own constants while
-    // aiming. The result is Spring.Zero passed through unchanged, plus the layers, plus Spring.Current scaled by the
+    // Postfix on Spring.Get that adds offset layers to the hands springs: stance and ADS, shoulder push, tac sprint, crouch,
+    // active aim, the weapon pose layer and wall stow. The layers are added together and each is advanced on its own:
+    // stance and ADS are eased with SmoothDamp (the time comes from SmoothTimeForSpeed), and tac sprint, crouch and
+    // active aim are stepped as damped springs, with crouch using its own constants while aiming. The result is Spring.Zero passed through unchanged, plus the layers, plus Spring.Current scaled by the
     // sway factor. Crouch follows the raw PoseLevel, so its target moves at once and the spring eases it the same way
     // in both directions. An active aim suppresses the crouch layer: the crouch targets go to zero and the crouch
     // offset eases back while the aim offset eases in.
@@ -408,8 +408,8 @@ namespace ViewmodelMod.Patches
             if (fc != null)
             {
                 ChangeLeftStancePatch.AllowCall = true;
-                fc.ChangeLeftStance();
-                ChangeLeftStancePatch.AllowCall = false;
+                try { fc.ChangeLeftStance(); }
+                finally { ChangeLeftStancePatch.AllowCall = false; }
             }
             else
             {
@@ -704,12 +704,6 @@ namespace ViewmodelMod.Patches
                 if (_layersAtRest && _lastInputs.Seeded && !stateChanged && !overlayChanged)
                     goto ApplyResult; // stable — skip SmoothDamp, jump to output
 
-                bool anyInStance      = WeaponPoseLayer.Current.PoseId != 0;
-
-                // If no feature is active at all, nothing to do
-                bool anyFeature = anyInStance || _cachedCrouchEnabled || _cachedTacEnabled || _cachedBracedEnabled;
-                if (!anyFeature) return;
-
                 // Layer 0: stance and ADS base.
                 bool isInStance        = isHoldingFirearm && WeaponPoseLayer.Current.PoseId != 0;
                 bool justStartedAiming = isAiming && !_lastInputs.Aiming;
@@ -796,7 +790,7 @@ namespace ViewmodelMod.Patches
                 // follow real time at any frame time and stay stable at any step; the frame time is not capped.
                 float dt = Time.deltaTime;
 
-                // Layer 6: the weapon pose layer. Active aim counts as ADS here, because its own transform and a pose
+                // The weapon pose layer. Active aim counts as ADS here, because its own transform and a pose
                 // would otherwise stack into an unusable hybrid. Aim keeps the fast fade; sprint suspends slower so
                 // the pose crossfades into the incoming action pose.
                 WeaponPoseLayer.Current.Tick(dt, isAiming || _isBraced, player.IsSprintEnabled);

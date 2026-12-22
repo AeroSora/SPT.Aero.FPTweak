@@ -3,7 +3,7 @@ using System;
 namespace Aero.FPTweak.Motion
 {
     // Step-length handling for the look-driven models (LookRateFilter, HeadFollowModel, TurnLagModel). Free of Unity
-    // so the models can be tested on their own (Tests/LookModels.Tests). The settings are per-second rates that were
+    // so the models can be tested on their own. The settings are per-second rates that were
     // tuned as a fraction (rate x step) of a 120 Hz step. Each model converts such a rate once into a time constant
     // and eases by 1 - exp(-dt / tau), which gives the same fraction at the 120 Hz step and the same per-second
     // behaviour at any other step length.
@@ -31,7 +31,7 @@ namespace Aero.FPTweak.Motion
         }
 
         // Conversions from the setting values to the models' units. At the calibration step each reproduces the
-        // step-scaled formulation the settings were tuned with (checked in Tests/LookModels.Tests).
+        // step-scaled formulation the settings were tuned with.
         const float Step2 = CalibrationStep * CalibrationStep;
 
         // Look-speed bound (deg/s) from the look speed limit and look speed smoothing settings.
@@ -356,7 +356,7 @@ namespace Aero.FPTweak.Motion
     }
 
     // The drop in metres along camera-up of the raised sprint viewmodel as the player looks down (EFT pitch, + =
-    // down). Free of Unity so it can be tested on its own (Tests/RunPanDown.Tests).
+    // down). Free of Unity.
     internal static class RunPanDownModel
     {
         public static float Drop(float raiseM, float lookDownDeg, float fullAngleDeg, float strength, float weight)

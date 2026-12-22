@@ -7,12 +7,6 @@ using UnityEngine;
 
 namespace Aero.FPTweak.Motion
 {
-    // File-based per-weapon vanilla-headbob intensity override. Each line of Aero.FPTweak.Overrides.txt, next to the
-    // DLL, lists comma-separated weapon template ids, then "=" and the intensity to apply when those weapons are
-    // equipped; "#" starts a full-line comment, blank lines are ignored and the last definition wins if an id repeats
-    // (logged as a warning). Load() can be called at any time (the tuner's reload hotkey does) and creates the file
-    // with a header and commented examples on first run.
-
     // Per-weapon idle supplement: an additive viewmodel transform applied on top of the idle pose for a specific
     // weapon, set from the tuner. Rotation is X/Y/Z Euler degrees; position is sideways, up-down and forward-back in
     // meters (the stance offset axis convention).
@@ -25,6 +19,11 @@ namespace Aero.FPTweak.Motion
         public Vector3 Position => new Vector3(Sideways, UpDown, FwdBack);
     }
 
+    // File-based per-weapon vanilla-headbob intensity override. Each line of Aero.FPTweak.Overrides.txt, next to the
+    // DLL, lists comma-separated weapon template ids, then "=" and the intensity to apply when those weapons are
+    // equipped; "#" starts a full-line comment, blank lines are ignored and the last definition wins if an id repeats
+    // (logged). Load() can be called at any time (the tuner's reload hotkey does) and creates the file
+    // with a header and commented examples on first run.
     internal static class VanillaBobOverrideLoader
     {
         // weaponTemplateId to intensity. Built fresh each Load(); empty when the file is missing or empty.
@@ -110,7 +109,7 @@ namespace Aero.FPTweak.Motion
                         if (!TryParseSupplement(valuePart.Substring(5), out SupplementOffset supp))
                         {
                             PluginLog.LogWarning(
-                                $"[VanillaBobOverrides] Line {lineNum}: malformed supplement (need 6 numbers) → skipped: '{valuePart}'");
+                                $"[VanillaBobOverrides] Line {lineNum}: malformed supplement (need 6 numbers, angles within ±{OverrideGrid.AngleMax}, positions within ±{OverrideGrid.PositionMax.ToString(CultureInfo.InvariantCulture)}) → skipped: '{valuePart}'");
                             continue;
                         }
                         foreach (var rawId in ids)
@@ -126,6 +125,12 @@ namespace Aero.FPTweak.Motion
                     {
                         PluginLog.LogWarning(
                             $"[VanillaBobOverrides] Line {lineNum}: '{valuePart}' is not a number → skipped.");
+                        continue;
+                    }
+                    if (!OverrideGrid.IsBob(intensity))
+                    {
+                        PluginLog.LogWarning(
+                            $"[VanillaBobOverrides] Line {lineNum}: '{valuePart}' is outside 0 to {OverrideGrid.BobMax} → skipped.");
                         continue;
                     }
 
@@ -200,6 +205,7 @@ namespace Aero.FPTweak.Motion
             {
                 if (!float.TryParse(parts[i].Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out f[i]))
                     return false;
+                if (!(i < 3 ? OverrideGrid.IsAngle(f[i]) : OverrideGrid.IsPosition(f[i]))) return false;
             }
             supp = new SupplementOffset
             {
@@ -297,10 +303,11 @@ namespace Aero.FPTweak.Motion
                 }
                 File.Replace(temp, path, null);
             }
-            catch
+            finally
             {
-                try { if (File.Exists(temp)) File.Delete(temp); } catch { }
-                throw;
+                // A completed save has already moved the file, so this only removes the rest of a failed one.
+                try { if (File.Exists(temp)) File.Delete(temp); }
+                catch (Exception e) { PluginLog.LogWarning("[VanillaBobOverrides] temporary file not removed (" + e.GetType().Name + "): " + temp); }
             }
 
             try

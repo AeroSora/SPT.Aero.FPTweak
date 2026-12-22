@@ -31,6 +31,17 @@ namespace Aero.FPTweak.Motion
 
         internal static void Bind(ConfigFile config)
         {
+            // Nothing is written while the settings are bound; the file is saved once at the end.
+            bool saveOnSet = config.SaveOnConfigSet;
+            config.SaveOnConfigSet = false;
+            try { BindAll(config); }
+            finally { config.SaveOnConfigSet = saveOnSet; }
+            try { config.Save(); }
+            catch (System.Exception e) { PluginLog.LogWarning("The settings file could not be saved, the values stay in use: " + e.Message); }
+        }
+
+        static void BindAll(ConfigFile config)
+        {
             _order = 1000;
 
             FPTweakPlugin.IsLookSway = Toggle(config, "Looking around", "Look sway", true, "Arms and weapon trail behind a turn. Also covers Weapon slide strength. Off = the game's own sway.");

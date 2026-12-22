@@ -8,13 +8,9 @@ using UnityEngine;
 namespace Aero.FPTweak.Fika
 {
     // Postfix on ProceduralWeaponAnimation.ProcessEffectors, which runs for observed players inside Fika's
-    // ObservedVisualPass. That pass immediately copies WeaponRootAnim.local* into PlayerBones.Offset and
-    // DeltaRotation, the values that drive the arm bones. Writing the streamed stance offset onto
-    // WeaponRootAnim.local* here, after ProcessEffectors computes the base and before that copy, makes both the
-    // weapon and the hands carry it, and nothing downstream overwrites it. LateUpdate loses the script-order race to
-    // the observed pass, and onPreCull runs after the PlayerBones copy so the hands would miss the offset.
-    // ProcessEffectors recomputes WeaponRootAnim.local* from scratch on every call, so the offset is added each frame
-    // with no baseline tracking. Remote players only: the local player's stance goes through SpringGetPatch.
+    // ObservedVisualPass. The patch eases the streamed offset for each observed player once per ProcessEffectors call
+    // and binds it to that player's hands springs; ObservedSpringGetPatch adds it in Spring.Get. Remote players only:
+    // the local player's stance goes through SpringGetPatch.
     public class ObservedStanceOffsetPatch : ModulePatch
     {
         protected override MethodBase GetTargetMethod()

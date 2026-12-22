@@ -8,9 +8,9 @@ namespace Aero.FPTweak.Motion
 {
     // Sprint camera coupling. MovePlayerState.UpdateRotation smooths the body yaw toward the commanded yaw, then
     // applies it through MovementContext.ApplyRotation. While walking the aim layer keeps the hands on the camera
-    // azimuth, but the sprint animation has no aim layer, so the weapon rides the lagging body. This postfix re-lerps
-    // the body yaw toward the commanded yaw at a much higher rate and re-applies it, while sprinting and below the
-    // turn-rate threshold; above it the game's lag returns. Only the local player is affected. The coupling also runs
+    // azimuth, but the sprint animation has no aim layer, so the weapon rides the lagging body. This postfix
+    // re-applies the body yaw while sprinting: below the turn-rate threshold it sets the yaw to the commanded yaw
+    // exactly, and from the threshold to 1.5 times it fades to the game's own lag. Only the local player is affected. The coupling also runs
     // for 0.35 s after the sprint flag clears, in MovePlayerState and SprintToIdleTransitionState, with the turn rate
     // frozen, so a fast look during sprint-to-idle does not make the gun jump.
     public class Patch_SprintBodyCoupling : ModulePatch
@@ -19,7 +19,7 @@ namespace Aero.FPTweak.Motion
         // players running the same state code.
         internal static MovementContext LocalMovementContext;
 
-        // Coupled chase rate (per second); 25/s is a 40 ms time constant, visually locked without a hard snap.
+        // Base chase rate (per second) inside that release band; the rate used is COUPLED_RATE * (1 - release) / release.
         const float COUPLED_RATE = 25f;
 
         // Smoothed yaw turn rate (deg/s), measured here from the commanded yaw so the gate works regardless of what
